@@ -94,8 +94,16 @@
                     </button>
                 </form>
 
-                <div class="mt-6 pt-5 border-t border-slate-100 text-center">
-                    <a href="{{ route('home') }}" class="text-sm font-medium text-brand-700 hover:text-brand-900 transition-colors">
+                <div class="mt-6 pt-5 border-t border-slate-100 text-center space-y-2">
+                    @if (Route::has('register'))
+                        <p class="text-sm text-slate-600">
+                            Nog geen patiëntaccount?
+                            <a href="{{ route('register') }}" class="font-semibold text-brand-700 hover:text-brand-900 transition-colors">
+                                Registreer u hier
+                            </a>
+                        </p>
+                    @endif
+                    <a href="{{ route('home') }}" class="inline-block text-sm font-medium text-slate-500 hover:text-brand-700 transition-colors">
                         &larr; Terug naar de SmilePro homepage
                     </a>
                 </div>
