@@ -278,4 +278,245 @@ class PatientAppointmentsTest extends TestCase
         $response->assertSessionHasErrors(['availability_id', 'notes']);
         $this->assertDatabaseCount('appointments', 0);
     }
+
+    public function test_patient_cannot_book_same_time_slot_twice_with_same_dentist(): void
+    {
+        $futureDate = Carbon::tomorrow();
+
+        $slot = Availability::query()->create([
+            'dentist_id' => $this->dentist->id,
+            'day_of_week' => $futureDate->dayOfWeekIso,
+            'specific_date' => $futureDate->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'is_available' => true,
+        ]);
+
+        $this->actingAs($this->patientUser)
+            ->post(route('patient.appointments.store'), [
+                'availability_id' => $slot->id,
+            ])
+            ->assertRedirect();
+
+        $secondResponse = $this->actingAs($this->patientUser)
+            ->from(route('patient.appointments.create'))
+            ->post(route('patient.appointments.store'), [
+                'availability_id' => $slot->id,
+            ]);
+
+        $secondResponse->assertRedirect(route('patient.appointments.create'));
+        $secondResponse->assertSessionHasErrors([
+            'availability_id' => 'U heeft op dit tijdstip al een afspraak. Kies een ander moment.',
+        ]);
+        $this->assertDatabaseCount('appointments', 1);
+    }
+
+    public function test_patient_cannot_book_same_time_slot_with_another_dentist_and_slot_stays_available(): void
+    {
+        $futureDate = Carbon::tomorrow();
+
+        $dentistRole = Role::query()->where('slug', Role::DENTIST)->firstOrFail();
+        $secondDentistUser = User::factory()->create([
+            'role_id' => $dentistRole->id,
+            'name' => 'Dr. N. El Mansouri',
+        ]);
+        $secondDentist = Dentist::query()->create([
+            'user_id' => $secondDentistUser->id,
+            'specialization' => 'Parodontologie & preventie',
+        ]);
+
+        $slotDentist1 = Availability::query()->create([
+            'dentist_id' => $this->dentist->id,
+            'day_of_week' => $futureDate->dayOfWeekIso,
+            'specific_date' => $futureDate->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'is_available' => true,
+        ]);
+
+        $slotDentist2 = Availability::query()->create([
+            'dentist_id' => $secondDentist->id,
+            'day_of_week' => $futureDate->dayOfWeekIso,
+            'specific_date' => $futureDate->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'is_available' => true,
+        ]);
+
+        $this->actingAs($this->patientUser)
+            ->post(route('patient.appointments.store'), [
+                'availability_id' => $slotDentist1->id,
+            ])
+            ->assertRedirect();
+
+        $secondResponse = $this->actingAs($this->patientUser)
+            ->from(route('patient.appointments.create'))
+            ->post(route('patient.appointments.store'), [
+                'availability_id' => $slotDentist2->id,
+            ]);
+
+        $secondResponse->assertRedirect(route('patient.appointments.create'));
+        $secondResponse->assertSessionHasErrors([
+            'availability_id' => 'U heeft op dit tijdstip al een afspraak. Kies een ander moment.',
+        ]);
+
+        $this->assertDatabaseCount('appointments', 1);
+        $this->assertFalse($slotDentist1->fresh()->is_available);
+        $this->assertTrue($slotDentist2->fresh()->is_available);
+
+        // Overlappend tijdslot bij andere tandarts wordt niet getoond op overzicht, agenda en boekingsformulier
+        $this->actingAs($this->patientUser)
+            ->get(route('patient.availabilities.index'))
+            ->assertStatus(200)
+            ->assertSee('Geen beschikbare tijdsloten gevonden')
+            ->assertDontSee('availability_id='.$slotDentist2->id, false);
+
+        $this->actingAs($this->patientUser)
+            ->get(route('patient.agenda.index', ['week' => $futureDate->toDateString()]))
+            ->assertStatus(200)
+            ->assertDontSee('availability_id='.$slotDentist2->id, false);
+
+        $this->actingAs($this->patientUser)
+            ->get(route('patient.appointments.create'))
+            ->assertStatus(200)
+            ->assertSee('Er zijn momenteel geen vrije tijdsloten beschikbaar')
+            ->assertDontSee('Dr. N. El Mansouri');
+    }
+
+    public function test_patient_can_book_another_appointment_at_a_different_time(): void
+    {
+        $futureDate = Carbon::tomorrow();
+
+        $slotMorning = Availability::query()->create([
+            'dentist_id' => $this->dentist->id,
+            'day_of_week' => $futureDate->dayOfWeekIso,
+            'specific_date' => $futureDate->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'is_available' => true,
+        ]);
+
+        $slotAfternoon = Availability::query()->create([
+            'dentist_id' => $this->dentist->id,
+            'day_of_week' => $futureDate->dayOfWeekIso,
+            'specific_date' => $futureDate->toDateString(),
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'is_available' => true,
+        ]);
+
+        $this->actingAs($this->patientUser)
+            ->post(route('patient.appointments.store'), [
+                'availability_id' => $slotMorning->id,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($this->patientUser)
+            ->post(route('patient.appointments.store'), [
+                'availability_id' => $slotAfternoon->id,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('appointments', 2);
+        $this->assertFalse($slotMorning->fresh()->is_available);
+        $this->assertFalse($slotAfternoon->fresh()->is_available);
+    }
+
+    public function test_two_different_patients_can_book_same_time_with_two_different_dentists(): void
+    {
+        $futureDate = Carbon::tomorrow();
+
+        $dentistRole = Role::query()->where('slug', Role::DENTIST)->firstOrFail();
+        $secondDentistUser = User::factory()->create([
+            'role_id' => $dentistRole->id,
+            'name' => 'Dr. N. El Mansouri',
+        ]);
+        $secondDentist = Dentist::query()->create([
+            'user_id' => $secondDentistUser->id,
+        ]);
+
+        $secondPatientUser = User::factory()->create([
+            'role_id' => $this->patientUser->role_id,
+            'name' => 'Tweede Patiënt',
+        ]);
+        Patient::query()->create(['user_id' => $secondPatientUser->id]);
+
+        $slotDentist1 = Availability::query()->create([
+            'dentist_id' => $this->dentist->id,
+            'day_of_week' => $futureDate->dayOfWeekIso,
+            'specific_date' => $futureDate->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'is_available' => true,
+        ]);
+
+        $slotDentist2 = Availability::query()->create([
+            'dentist_id' => $secondDentist->id,
+            'day_of_week' => $futureDate->dayOfWeekIso,
+            'specific_date' => $futureDate->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'is_available' => true,
+        ]);
+
+        $this->actingAs($this->patientUser)
+            ->post(route('patient.appointments.store'), [
+                'availability_id' => $slotDentist1->id,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($secondPatientUser)
+            ->post(route('patient.appointments.store'), [
+                'availability_id' => $slotDentist2->id,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('appointments', 2);
+        $this->assertFalse($slotDentist1->fresh()->is_available);
+        $this->assertFalse($slotDentist2->fresh()->is_available);
+    }
+
+    public function test_same_dentist_cannot_have_two_overlapping_appointments_with_different_patients(): void
+    {
+        $futureDate = Carbon::tomorrow();
+
+        $slot1 = Availability::query()->create([
+            'dentist_id' => $this->dentist->id,
+            'day_of_week' => $futureDate->dayOfWeekIso,
+            'specific_date' => $futureDate->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'is_available' => true,
+        ]);
+
+        $overlappingSlot = Availability::query()->create([
+            'dentist_id' => $this->dentist->id,
+            'day_of_week' => $futureDate->dayOfWeekIso,
+            'specific_date' => $futureDate->toDateString(),
+            'start_time' => '09:15:00',
+            'end_time' => '09:45:00',
+            'is_available' => true,
+        ]);
+
+        $secondPatientUser = User::factory()->create([
+            'role_id' => $this->patientUser->role_id,
+        ]);
+
+        $this->actingAs($this->patientUser)
+            ->post(route('patient.appointments.store'), [
+                'availability_id' => $slot1->id,
+            ])
+            ->assertRedirect();
+
+        $secondResponse = $this->actingAs($secondPatientUser)
+            ->from(route('patient.appointments.create'))
+            ->post(route('patient.appointments.store'), [
+                'availability_id' => $overlappingSlot->id,
+            ]);
+
+        $secondResponse->assertRedirect(route('patient.appointments.create'));
+        $secondResponse->assertSessionHasErrors('availability_id');
+        $this->assertDatabaseCount('appointments', 1);
+        $this->assertTrue($overlappingSlot->fresh()->is_available);
+    }
 }

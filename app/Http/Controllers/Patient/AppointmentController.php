@@ -22,8 +22,10 @@ class AppointmentController extends Controller
     {
         $this->authorize('create', Appointment::class);
 
+        $patient = $request->user()->patient;
+
         $availabilities = Availability::query()
-            ->bookable()
+            ->bookableForPatient($patient)
             ->with('dentist.user')
             ->orderBy('specific_date')
             ->orderBy('start_time')
@@ -53,13 +55,48 @@ class AppointmentController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (! $availability || ! $availability->is_available || $availability->isInPast()) {
+            if (! $availability || $availability->isInPast()) {
                 throw ValidationException::withMessages([
                     'availability_id' => 'Dit tijdslot is niet meer beschikbaar. Kies een ander moment.',
                 ]);
             }
 
-            $overlappingExists = Appointment::query()
+            $patient = Patient::query()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $patient) {
+                $patient = Patient::query()->create([
+                    'user_id' => $user->id,
+                ]);
+            }
+
+            $patientHasOverlappingAppointment = Appointment::query()
+                ->where('patient_id', $patient->id)
+                ->whereDate('appointment_date', $availability->specific_date->toDateString())
+                ->where('status', '!=', Appointment::STATUS_CANCELLED)
+                ->where(function ($query) use ($availability): void {
+                    $query
+                        ->where('start_time', '<', $availability->end_time)
+                        ->where('end_time', '>', $availability->start_time);
+                })
+                ->lockForUpdate()
+                ->exists();
+
+            if ($patientHasOverlappingAppointment) {
+                throw ValidationException::withMessages([
+                    'availability_id' => 'U heeft op dit tijdstip al een afspraak. Kies een ander moment.',
+                ]);
+            }
+
+            if (! $availability->is_available) {
+                throw ValidationException::withMessages([
+                    'availability_id' => 'Dit tijdslot is niet meer beschikbaar. Kies een ander moment.',
+                ]);
+            }
+
+            $dentistHasOverlappingAppointment = Appointment::query()
                 ->where('dentist_id', $availability->dentist_id)
                 ->whereDate('appointment_date', $availability->specific_date->toDateString())
                 ->where('status', '!=', Appointment::STATUS_CANCELLED)
@@ -68,17 +105,14 @@ class AppointmentController extends Controller
                         ->where('start_time', '<', $availability->end_time)
                         ->where('end_time', '>', $availability->start_time);
                 })
+                ->lockForUpdate()
                 ->exists();
 
-            if ($overlappingExists) {
+            if ($dentistHasOverlappingAppointment) {
                 throw ValidationException::withMessages([
                     'availability_id' => 'Dit tijdslot is zojuist door iemand anders geboekt. Kies een ander beschikbaar moment.',
                 ]);
             }
-
-            $patient = Patient::query()->firstOrCreate([
-                'user_id' => $user->id,
-            ]);
 
             $createdAppointment = Appointment::query()->create([
                 'patient_id' => $patient->id,

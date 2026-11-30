@@ -35,8 +35,10 @@ class AgendaController extends Controller
         $weekStart = $referenceDate->copy()->startOfWeek(Carbon::MONDAY);
         $weekEnd = $weekStart->copy()->addDays(6);
 
+        $patient = $request->user()->patient;
+
         $availabilitiesQuery = Availability::query()
-            ->bookable()
+            ->bookableForPatient($patient)
             ->with('dentist.user')
             ->whereBetween('specific_date', [$weekStart->toDateString(), $weekEnd->toDateString()])
             ->orderBy('specific_date')
@@ -49,8 +51,6 @@ class AgendaController extends Controller
         $availabilitiesByDate = $availabilitiesQuery
             ->get()
             ->groupBy(fn (Availability $slot) => $slot->specific_date->toDateString());
-
-        $patient = $request->user()->patient;
 
         $myAppointmentsByDate = $patient
             ? Appointment::query()

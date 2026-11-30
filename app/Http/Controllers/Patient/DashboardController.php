@@ -30,7 +30,9 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
-        $availableSlotsCount = Availability::query()->bookable()->count();
+        $availableSlotsCount = Availability::query()
+            ->bookableForPatient($patient)
+            ->count();
 
         return view('patient.dashboard', [
             'user' => $user,

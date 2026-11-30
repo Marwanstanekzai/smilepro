@@ -29,8 +29,10 @@ class AvailabilityController extends Controller
         $selectedDentistId = $validated['dentist_id'] ?? null;
         $selectedDate = $validated['date'] ?? null;
 
+        $patient = $request->user()->patient;
+
         $availabilitiesQuery = Availability::query()
-            ->bookable()
+            ->bookableForPatient($patient)
             ->with('dentist.user')
             ->orderBy('specific_date')
             ->orderBy('start_time');

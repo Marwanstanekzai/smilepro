@@ -79,6 +79,32 @@ class Availability extends Model
     }
 
     /**
+     * Filter boekbare tijdsloten en sluit tijdsloten uit die overlappen met bestaande afspraken van deze patiënt.
+     *
+     * @param  Builder<Availability>  $query
+     * @return Builder<Availability>
+     */
+    public function scopeBookableForPatient(Builder $query, ?Patient $patient): Builder
+    {
+        $query->bookable();
+
+        if (! $patient) {
+            return $query;
+        }
+
+        return $query->whereNotExists(function ($subQuery) use ($patient): void {
+            $subQuery
+                ->selectRaw('1')
+                ->from('appointments')
+                ->where('appointments.patient_id', $patient->id)
+                ->where('appointments.status', '!=', Appointment::STATUS_CANCELLED)
+                ->whereRaw('DATE(appointments.appointment_date) = DATE(availabilities.specific_date)')
+                ->whereColumn('appointments.start_time', '<', 'availabilities.end_time')
+                ->whereColumn('appointments.end_time', '>', 'availabilities.start_time');
+        });
+    }
+
+    /**
      * Controleer of dit tijdslot in het verleden ligt.
      */
     public function isInPast(): bool
