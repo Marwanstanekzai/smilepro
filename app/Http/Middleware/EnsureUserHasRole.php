@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserHasRole
@@ -18,10 +19,19 @@ class EnsureUserHasRole
         $user = $request->user();
 
         if (! $user) {
-            return redirect()->route('login');
+            if ($request->expectsJson()) {
+                abort(401, 'Niet geauthenticeerd.');
+            }
+
+            if (Route::has('login')) {
+                return redirect()->guest(route('login'));
+            }
+
+            abort(403, 'Je moet ingelogd zijn om deze pagina te bekijken.');
         }
 
-        $userRole = $user->role?->slug ?? ($user->role ?? null);
+        $roleAttribute = $user->role ?? null;
+        $userRole = is_object($roleAttribute) ? ($roleAttribute->slug ?? null) : $roleAttribute;
 
         if (! is_string($userRole) || ! in_array($userRole, $roles, true)) {
             abort(403, 'Je hebt geen toegang tot deze pagina.');
