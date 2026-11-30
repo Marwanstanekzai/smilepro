@@ -21,23 +21,18 @@ class RoleMiddlewareTest extends TestCase
         });
     }
 
-    public function test_guest_cannot_access_role_protected_route(): void
+    public function test_guest_is_redirected_to_login_from_role_protected_route(): void
     {
-        $response = $this->get('/_test/admin-only');
-
-        $response->assertStatus(403);
-        $response->assertSee('Geen toegang');
-        $response->assertDontSee('Admin dashboard');
-    }
-
-    public function test_guest_is_redirected_to_login_when_login_route_exists(): void
-    {
-        Route::get('/_test/login', fn () => 'Login')->name('login');
-        app('router')->getRoutes()->refreshNameLookups();
-
         $response = $this->get('/_test/admin-only');
 
         $response->assertRedirect(route('login'));
+    }
+
+    public function test_json_guest_receives_401_from_role_protected_route(): void
+    {
+        $response = $this->getJson('/_test/admin-only');
+
+        $response->assertStatus(401);
     }
 
     public function test_patient_cannot_access_admin_route(): void
