@@ -44,4 +44,20 @@ class DatabaseErrorHandlingTest extends TestCase
         $response->assertDontSee('secret123');
         $response->assertDontSee('select * from users');
     }
+
+    public function test_json_request_receives_safe_503_json_on_database_error(): void
+    {
+        Route::get('/_test/json-pdo-error', function () {
+            throw new PDOException('SQLSTATE[HY000] [1045] Access denied for user root');
+        });
+
+        $response = $this->getJson('/_test/json-pdo-error');
+
+        $response->assertStatus(503);
+        $response->assertExactJson([
+            'message' => 'Er is momenteel een probleem met de databaseverbinding. Probeer het later opnieuw.',
+        ]);
+        $response->assertDontSee('SQLSTATE');
+        $response->assertDontSee('Access denied');
+    }
 }
