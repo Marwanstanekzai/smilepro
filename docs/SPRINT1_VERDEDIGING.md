@@ -23,7 +23,7 @@
 
 * **Publieke SmilePro-homepage:** `GET /` (`routes/web.php`, r. 15) → `app/Http/Controllers/PublicSite/HomeController.php` → `resources/views/public/home.blade.php` → getest in `tests/Feature/HomePageTest.php` (3 tests).
 * **Rolgescheiden dashboards:**
-  * `/admin` (`routes/web.php`, r. 33–35) → `app/Http/Controllers/Admin/DashboardController.php` → `resources/views/admin/dashboard.blade.php`
+  * `/admin` (`routes/web.php`, r. 33–35, `middleware(['auth', 'role:admin'])`) → `app/Http/Controllers/Admin/DashboardController.php` (`index()`, r. 18–44) → `resources/views/layouts/admin.blade.php` (r. 1–91) + `resources/views/admin/dashboard.blade.php` (r. 1–84) → live DB-statistieken (`users`, `roles` met `withCount('users')`, `appointments` en boekbare `availabilities`) → getest in `tests/Feature/AdminDashboardTest.php` (3 tests)
   * `/tandarts` (`routes/web.php`, r. 37–39) → `app/Http/Controllers/Dentist/DashboardController.php` → `resources/views/dentist/dashboard.blade.php`
   * `/assistent` (`routes/web.php`, r. 41–43) → `app/Http/Controllers/Assistant/DashboardController.php` → `resources/views/assistant/dashboard.blade.php`
   * `/patient` (`routes/web.php`, r. 45–46) → `app/Http/Controllers/Patient/DashboardController.php` → `resources/views/patient/dashboard.blade.php`
@@ -249,15 +249,16 @@ Een ingelogde patiënt kan online een vrij tijdslot kiezen, eventueel een opmerk
 4. **Account aanmaken** *(Ahmet Ihsan)*
 
 ### Echte testresultaten (gecontroleerd met PHPUnit & Laravel Pint)
-* **PHPUnit (`php vendor/bin/phpunit`):** **33 van 33 tests geslaagd (138 assertions, 0 mislukt)**
+* **PHPUnit (`php vendor/bin/phpunit`):** **36 van 36 tests geslaagd (167 assertions, 0 mislukt)**
   * `HomePageTest`: 3 tests
   * `DatabaseErrorHandlingTest`: 3 tests
   * `RoleMiddlewareTest`: 7 tests
   * `AuthAndDashboardTest`: 10 tests
   * `PatientAppointmentsTest`: 8 tests
+  * `AdminDashboardTest`: 3 tests (echte DB-statistieken & roltellingen, toegangsbeveiliging per rol, responsive zijbalk & uitlogformulier)
   * `ExampleTest` (Unit & Feature): 2 tests
 * **Laravel Pint (`php vendor/bin/pint --test`):** geslaagd (`passed`).
-* **Vite build (`npm run build`):** geslaagd (`188 ms`).
+* **Vite build (`npm run build`):** geslaagd (`175 ms`).
 
 ### Actiepunten in Azure DevOps vóór de beoordeling
 1. Zet jouw 3 user stories (`Beschikbare afspraken bekijken`, `Agenda bekijken`, `Online afspraak`) in Azure DevOps van **`New`** op de juiste status (`Resolved` / `Closed`) en koppel de taken + uren.

@@ -13,7 +13,7 @@
             </p>
         </section>
 
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-label="Systeemoverzicht">
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-label="Actuele praktijkstatistieken">
             <div class="bg-white rounded-2xl border border-slate-200 p-5">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Geregistreerde accounts</p>
                 <p class="mt-2 text-3xl font-semibold text-slate-900">{{ $totalUsers }}</p>
@@ -23,20 +23,35 @@
             <div class="bg-white rounded-2xl border border-slate-200 p-5">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Geconfigureerde rollen</p>
                 <p class="mt-2 text-3xl font-semibold text-slate-900">{{ $roles->count() }}</p>
-                <p class="mt-1 text-xs text-slate-500">Admin, Tandarts, Assistent en Patiënt</p>
+                <p class="mt-1 text-xs text-slate-500 truncate" title="{{ $roles->pluck('name')->join(', ') }}">
+                    {{ $roles->pluck('name')->join(', ') ?: 'Geen rollen gevonden' }}
+                </p>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Toegangsbeveiliging</p>
-                <p class="mt-2 text-xl font-semibold text-mint-700">Server-side actief</p>
-                <p class="mt-1 text-xs text-slate-500">Rol-middleware & gehashte wachtwoorden</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Bevestigde afspraken</p>
+                <p class="mt-2 text-3xl font-semibold text-slate-900">{{ $confirmedAppointments }}</p>
+                <p class="mt-1 text-xs text-slate-500">Totaal {{ $totalAppointments }} in database</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Beschikbare tijdsloten</p>
+                <p class="mt-2 text-3xl font-semibold text-mint-700">{{ $bookableSlotsCount }}</p>
+                <p class="mt-1 text-xs text-slate-500">Vrij en in de toekomst boekbaar</p>
             </div>
         </section>
 
         <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-200">
-                <h3 class="text-base font-semibold text-slate-900">Rollenoverzicht</h3>
-                <p class="mt-0.5 text-xs text-slate-500">Actuele verdeling van gebruikersaccounts per rol in de database.</p>
+            <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                    <h3 class="text-base font-semibold text-slate-900">Rollenoverzicht</h3>
+                    <p class="mt-0.5 text-xs text-slate-500">Actuele verdeling van gebruikersaccounts per rol uit de database.</p>
+                </div>
+                @if ($usersWithoutRole > 0)
+                    <span class="inline-flex items-center self-start sm:self-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                        {{ $usersWithoutRole }} account(s) zonder rol
+                    </span>
+                @endif
             </div>
 
             <div class="overflow-x-auto">
@@ -49,7 +64,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 bg-white">
-                        @foreach ($roles as $role)
+                        @forelse ($roles as $role)
                             <tr>
                                 <td class="px-6 py-3.5 font-medium text-slate-900">{{ $role->name }}</td>
                                 <td class="px-6 py-3.5">
@@ -57,7 +72,13 @@
                                 </td>
                                 <td class="px-6 py-3.5 text-slate-700">{{ $role->users_count }}</td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="3" class="px-6 py-6 text-center text-slate-500">
+                                    Er zijn nog geen rollen geconfigureerd in de database.
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
