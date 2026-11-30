@@ -36,6 +36,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const portalMenuButton = document.querySelector('[data-portal-menu-toggle]');
+    const portalMobileMenu = document.querySelector('[data-portal-mobile-menu]');
+
+    if (portalMenuButton && portalMobileMenu) {
+        portalMenuButton.addEventListener('click', () => {
+            const isHidden = portalMobileMenu.classList.toggle('hidden');
+            portalMenuButton.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+        });
+    }
+
     const sidebarToggle = document.querySelector('[data-admin-sidebar-toggle]');
     const adminSidebar = document.querySelector('[data-admin-sidebar]');
 
