@@ -29,7 +29,7 @@
                             Mijn omgeving
                         </a>
                     @else
-                        <a href="{{ route('login') }}" class="text-sm font-medium text-slate-700 hover:text-brand-700 px-3 py-2 transition-colors">
+                        <a href="{{ route('login') }}" class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-semibold {{ Route::has('register') ? 'text-slate-700 hover:text-brand-700' : 'bg-brand-600 text-white hover:bg-brand-700 shadow-xs' }} transition-colors">
                             Inloggen
                         </a>
                         @if (Route::has('register'))
