@@ -4,6 +4,9 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Assistant\DashboardController as AssistantDashboardController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Dentist\DashboardController as DentistDashboardController;
+use App\Http\Controllers\Patient\AgendaController as PatientAgendaController;
+use App\Http\Controllers\Patient\AppointmentController as PatientAppointmentController;
+use App\Http\Controllers\Patient\AvailabilityController as PatientAvailabilityController;
 use App\Http\Controllers\Patient\DashboardController as PatientDashboardController;
 use App\Http\Controllers\PublicSite\HomeController;
 use Illuminate\Http\Request;
@@ -41,4 +44,8 @@ Route::middleware(['auth', 'role:assistant'])->prefix('assistent')->name('assist
 
 Route::middleware(['auth', 'role:patient'])->prefix('patient')->name('patient.')->group(function (): void {
     Route::get('/', [PatientDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/beschikbare-afspraken', [PatientAvailabilityController::class, 'index'])->name('availabilities.index');
+    Route::get('/agenda', [PatientAgendaController::class, 'index'])->name('agenda.index');
+    Route::get('/afspraken/nieuw', [PatientAppointmentController::class, 'create'])->name('appointments.create');
+    Route::post('/afspraken', [PatientAppointmentController::class, 'store'])->name('appointments.store');
 });
