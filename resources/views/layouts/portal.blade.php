@@ -36,6 +36,9 @@
                     <a href="{{ route('patient.agenda.index') }}" class="px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('patient.agenda.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }} transition-colors">
                         Agenda
                     </a>
+                    <a href="{{ route('patient.profile.edit') }}" class="px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('patient.profile.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }} transition-colors">
+                        Mijn gegevens
+                    </a>
                     <a href="{{ route('patient.appointments.create') }}" class="px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('patient.appointments.*') ? 'bg-brand-700 text-white' : 'bg-brand-600 text-white hover:bg-brand-700' }} transition-colors">
                         Online afspraak
                     </a>
@@ -92,6 +95,9 @@
                 </a>
                 <a href="{{ route('patient.agenda.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('patient.agenda.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-50' }}">
                     Agenda
+                </a>
+                <a href="{{ route('patient.profile.edit') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('patient.profile.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-50' }}">
+                    Mijn gegevens
                 </a>
                 <a href="{{ route('patient.appointments.create') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold bg-brand-600 text-white text-center">
                     Online afspraak maken

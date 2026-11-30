@@ -12,10 +12,10 @@
                 Vanuit uw persoonlijke patiëntportaal bekijkt u beschikbare afspraakmomenten, opent u de weekagenda en plant u direct online een afspraak in.
             </p>
 
-            <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <a href="{{ route('patient.availabilities.index') }}" class="group rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-brand-50/60 hover:border-brand-200 p-4 transition-colors">
                     <p class="text-xs font-semibold uppercase tracking-wider text-brand-700">Beschikbaarheid</p>
-                    <p class="mt-1 text-base font-semibold text-slate-900 group-hover:text-brand-800">Beschikbare afspraken bekijken</p>
+                    <p class="mt-1 text-base font-semibold text-slate-900 group-hover:text-brand-800">Beschikbare afspraken</p>
                     <p class="mt-1 text-xs text-slate-600">{{ $availableSlotsCount }} vrije tijdsloten beschikbaar</p>
                 </a>
 
@@ -23,6 +23,12 @@
                     <p class="text-xs font-semibold uppercase tracking-wider text-brand-700">Weekoverzicht</p>
                     <p class="mt-1 text-base font-semibold text-slate-900 group-hover:text-brand-800">Agenda bekijken</p>
                     <p class="mt-1 text-xs text-slate-600">Overzicht per dag van vrije en eigen afspraken</p>
+                </a>
+
+                <a href="{{ route('patient.profile.edit') }}" class="group rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-brand-50/60 hover:border-brand-200 p-4 transition-colors">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-brand-700">Profiel</p>
+                    <p class="mt-1 text-base font-semibold text-slate-900 group-hover:text-brand-800">Mijn gegevens</p>
+                    <p class="mt-1 text-xs text-slate-600">Persoonlijke en adresgegevens wijzigen</p>
                 </a>
 
                 <a href="{{ route('patient.appointments.create') }}" class="group rounded-xl border border-brand-600 bg-brand-600 hover:bg-brand-700 p-4 text-white transition-colors">
